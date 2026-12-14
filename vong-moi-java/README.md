@@ -1,0 +1,170 @@
+# Vòng Mới — mua bán và trao đổi đồ cũ
+
+Backend **Spring Boot 2.7.18 / Java 11**, frontend **HTML + CSS + JavaScript**, database **MariaDB** qua JDBC. Một ứng dụng monolith phục vụ cả API và frontend.
+
+## Cấu trúc
+
+```text
+vong-moi-java/
+├── backend/
+│   ├── pom.xml
+│   └── src/main/
+│       ├── java/vn/vongmoi/
+│       │   ├── DemoApplication.java
+│       │   ├── config/       # Cấu hình, đường dẫn, HTTP headers
+│       │   ├── controller/   # Spring MVC API
+│       │   ├── service/      # Nghiệp vụ, phân quyền, phiên, email
+│       │   ├── repository/   # JDBC/JSON, transaction, dữ liệu mẫu
+│       │   ├── model/        # RequestContext, ApiError
+│       │   ├── util/         # JSON, validation, mật khẩu
+│       │   └── tools/        # Công cụ database CLI
+│       └── resources/       # application.properties, logging
+├── frontend/                # index.html, app.js, CSS, assets, tools
+├── database/
+│   ├── schema.sql
+│   ├── config/              # Ví dụ cấu hình và *.local.properties
+│   ├── json/                # Dữ liệu JSON cục bộ, không đưa lên Git
+│   ├── test-data/           # Dữ liệu kiểm thử JSON cũ, không đưa lên Git
+│   └── runtime/             # Instance MariaDB cục bộ, không đưa lên Git
+├── scripts/                 # Chạy app, demo, setup/dừng database
+├── tests/                   # Kiểm thử HTTP và persistence
+└── docs/API.md              # Hợp đồng API
+```
+
+## Yêu cầu và thư mục chạy lệnh
+
+Cần JDK 11 và Maven 3.6.3 trở lên trên `PATH`. Dùng Node.js 24 nếu chạy bộ kiểm thử hoặc công cụ tạo SVG; chạy website không cần Node.js/npm. MariaDB chỉ cần khi chọn `STORE=mariadb` (mặc định).
+
+Các lệnh dưới đây chạy từ thư mục `vong-moi-java`, trừ khi có lệnh `cd` riêng. Ví dụ biến môi trường dùng PowerShell; trên Linux/macOS dùng `export TEN_BIEN=gia_tri`.
+
+## Chạy Spring Boot
+
+Với MariaDB, [thiết lập schema và tài khoản ứng dụng](database/README.md) trước khi chạy. Nếu vừa chạy chế độ JSON trong cùng terminal, đặt `$env:STORE = 'mariadb'` để chuyển lại.
+
+Từ thư mục `vong-moi-java`:
+
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+Mở **http://localhost:8080**. MariaDB cần đang chạy và có cấu hình tại `database/config/database.local.properties` (hoặc các biến `DB_URL`, `DB_USER`, `DB_PASSWORD`). Backend không tự tạo schema khi khởi động.
+
+Trong IDE, import `backend/pom.xml`, chọn JDK 11 rồi chạy `vn.vongmoi.DemoApplication`. Working directory có thể là thư mục dự án hoặc `backend/`; `ProjectPaths` tìm đúng cấu hình và dữ liệu ở thư mục dự án.
+
+Các lệnh tương đương từ thư mục dự án:
+
+```powershell
+mvn -f backend/pom.xml spring-boot:run
+# Windows:
+.\scripts\run.bat
+# Linux/macOS:
+sh scripts/run.sh
+```
+
+Chạy ngay sau khi clone, không cần MariaDB, dùng thư mục JSON riêng:
+
+```powershell
+$env:STORE = 'json'
+$env:VONGMOI_DATA = 'database/json-local'
+mvn -f backend/pom.xml spring-boot:run
+```
+
+Lần đầu chạy sẽ tự tạo `database/json-local/store.json` và dữ liệu demo. Các biến `$env:...` còn hiệu lực trong terminal hiện tại; mở terminal mới hoặc đặt lại chúng khi đổi chế độ lưu trữ/cổng chạy.
+
+Đóng gói và chạy JAR từ thư mục dự án:
+
+```powershell
+mvn -f backend/pom.xml package
+java -jar backend/target/vong-moi.jar
+```
+
+JAR chứa embedded Tomcat, JDBC driver và frontend. Cấu hình, dữ liệu và mật khẩu nằm ngoài JAR. Khi triển khai ngoài cây mã nguồn, đặt `VONGMOI_HOME` tới thư mục chứa `database/`, hoặc dùng đường dẫn tuyệt đối cho `DB_CONFIG` và `VONGMOI_DATA`. Dependency đã có trong cache có thể dùng Maven với `-o`.
+
+## Demo trên Windows
+
+Chỉ dùng sau khi đã [khởi tạo instance MariaDB riêng](database/README.md) tại `database/runtime/data/`, cổng 3307, và có các file cấu hình cục bộ. Script không tự cài MariaDB hoặc tạo instance trên máy mới. Từ thư mục dự án:
+
+```powershell
+.\scripts\start-demo.bat
+```
+
+Script đóng gói bằng Maven, khởi động MariaDB riêng tại **127.0.0.1:3307** nếu cần, đặt `STORE=mariadb`, `DEMO_MODE=true`, `DB_CONFIG=database/config/database.local.properties`, rồi chạy Spring Boot. Mở **http://localhost:8082/#messages**; nếu đã đặt `PORT`, script dùng cổng đó thay cho 8082. MariaDB ở cổng 3306 không bị chỉnh sửa.
+
+Các tài khoản dưới đây được tạo khi khởi tạo dữ liệu demo mới, áp dụng cho cả MariaDB và JSON:
+
+| Người dùng | Email | Mật khẩu |
+|---|---|---|
+| Người mua / chủ balo | `demo@vongmoi.vn` | `Demo@123` |
+| Minh Anh | `minh@vongmoi.vn` | `Demo@123` |
+| Linh Nguyễn | `linh@vongmoi.vn` | `Demo@123` |
+| Hoàng Nam | `nam@vongmoi.vn` | `Demo@123` |
+| Quản trị viên | `admin@vongmoi.vn` | `Admin@123` |
+
+Dữ liệu demo mới có 12 tin đã duyệt, 1 tin chờ duyệt, 4 hội thoại và 16 tin nhắn mẫu. Hội thoại mẫu chỉ được thêm một lần; dữ liệu cũ có thể khác nếu sản phẩm đã đổi trạng thái hoặc đã có hội thoại tương ứng. Dùng hai trình duyệt hoặc cửa sổ ẩn danh để thử chat hai chiều; các tab thường chia sẻ cookie. Tin nhắn mới được lưu thật và cập nhật trong khoảng 5 giây, không có bot tự trả lời.
+
+## Cấu hình
+
+| Biến môi trường | Mặc định / ý nghĩa |
+|---|---|
+| `HOST`, `PORT` | `127.0.0.1`, `8080`; demo chỉ cho phép bind loopback |
+| `STORE` | `mariadb`; đặt đúng `json` để dùng file JSON |
+| `DB_CONFIG` | `database/config/database.local.properties` |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Ghi đè từng giá trị `url`, `user`, `password` trong file cấu hình |
+| `VONGMOI_DATA` | `database/json`; thư mục chứa `store.json`, cũng là nguồn nhập JSON vào MariaDB |
+| `IMPORT_JSON` | `true`; chỉ nhập JSON nếu MariaDB chưa có dữ liệu ứng dụng và file tồn tại |
+| `VONGMOI_HOME` | Gốc để phân giải đường dẫn cấu hình/dữ liệu; mặc định tự tìm từ working directory |
+| `DEMO_MODE` | `true`; tạo dữ liệu mẫu khi kho dữ liệu mới được khởi tạo |
+| `PUBLIC_ORIGIN`, `COOKIE_SECURE` | Origin công khai được phép gửi yêu cầu ghi; cookie Secure mặc định `false` |
+
+Ứng dụng đọc biến môi trường và file properties; không tự nạp file `.env`. Khi đặt đường dẫn dữ liệu/cấu hình ngoài các thư mục đã ignore, cần bổ sung quy tắc tương ứng vào `.gitignore` gốc.
+
+## Nghiệp vụ và dữ liệu
+
+Ứng dụng hỗ trợ đăng ký/xác thực email, đăng nhập, đăng tin kèm ảnh, tìm kiếm/lọc, yêu thích, chat, trao đổi sản phẩm, hoàn tất giao dịch, đánh giá, báo cáo và quản trị. Không có thanh toán online hoặc phí đăng tin.
+
+Luồng xử lý: `HttpController → MarketplaceService → ApplicationRepository → MariaDbStore` (hoặc JSON). Spring tạo và nối các bean. Repository quản lý transaction JDBC trực tiếp; mỗi request API dùng cùng một khóa đồng bộ. Không dùng `@Transactional` chồng lên transaction hiện có.
+
+Các bảng: `app_state`, `users`, `listings`, `listing_images`, `conversations`, `messages`, `favorites`, `reviews`, `reports`. Ghi dữ liệu dùng transaction và khóa hàng điều phối. Backend tải bảng vào bộ nhớ trong phạm vi request, phù hợp đồ án nhỏ; dữ liệu lớn cần truy vấn phân trang và connection pool.
+
+MariaDB đã có schema nhưng chưa có dữ liệu ứng dụng có thể nhập `database/json/store.json` lần đầu (hoặc `store.json` trong `VONGMOI_DATA`); file gốc được giữ nguyên. Không có file JSON thì backend tự khởi tạo dữ liệu theo `DEMO_MODE`. `IMPORT_JSON=false` bỏ bước nhập. `STORE=json` dùng file JSON, mặc định tại `database/json/store.json`. `database/test-data/` chỉ giữ dữ liệu kiểm thử cũ, runner hiện tại không dùng thư mục này.
+
+Mật khẩu PBKDF2-HMAC-SHA256 210.000 vòng, salt riêng. Cookie HttpOnly/SameSite=Lax; phiên 24 giờ trong bộ nhớ nên restart cần đăng nhập lại. Backend kiểm tra quyền chat, chủ tin, admin và đánh giá.
+
+## Email và môi trường thật
+
+Chưa cấu hình SMTP: demo hiển thị mã xác thực thử nghiệm. Email thật cần `SMTP_HOST`, `SMTP_PORT` (587 STARTTLS hoặc 465 TLS), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`; nhà cung cấp cần hỗ trợ AUTH LOGIN. Chưa kiểm thử dịch vụ email thật.
+
+Production dùng database riêng, `DEMO_MODE=false` và `IMPORT_JSON=false`; lần khởi tạo cần `ADMIN_EMAIL`, `ADMIN_PASSWORD` tối thiểu 12 ký tự. Backend từ chối database demo trong production. Dùng HTTPS reverse proxy, `PUBLIC_ORIGIN`, `COOKIE_SECURE=true`, TLS xác minh chứng chỉ khi DB ở máy khác. Không đưa `*.local.properties`, runtime hoặc dữ liệu riêng vào Git/ZIP; `.gitignore` không lọc file khi nén thư mục bằng công cụ ZIP.
+
+## Kiểm thử
+
+Từ thư mục dự án:
+
+```powershell
+node tests/run-tests.mjs
+```
+
+Runner gọi Maven, chạy JAR với kho JSON mới ở một working directory riêng trong `backend/target/test-runs/`, kiểm tra 11 nhóm API và 2 nhóm chat, restart rồi kiểm tra persistence. Không cần MariaDB. Cổng 8081 phải trống. Server test được dừng sau khi chạy; dữ liệu/log giữ lại cho đến khi chạy `mvn -f backend/pom.xml clean`. Bộ API kiểm tra quyền truy cập và việc không công khai source/config/tool frontend. `mvn package` chỉ đóng gói, không chạy các bài kiểm thử Node.js này.
+
+Kiểm thử MariaDB dùng database `vong_moi_test` riêng do công cụ setup tạo. Các bài test ghi dữ liệu và giả định dữ liệu demo ban đầu, vì vậy dùng database test mới/chưa bị thay đổi bởi lần test trước. Trong cửa sổ thứ nhất:
+
+```powershell
+$env:STORE = 'mariadb'
+$env:DEMO_MODE = 'true'
+$env:DB_CONFIG = 'database/config/database-test.local.properties'
+$env:PORT = '8081'
+$env:IMPORT_JSON = 'false'
+mvn -f backend/pom.xml spring-boot:run
+```
+
+Trong cửa sổ thứ hai:
+
+```powershell
+node --test --test-isolation=none tests/api.test.mjs
+node --test --test-isolation=none tests/demo-chat.test.mjs
+```
+
+Restart server test với cùng database rồi chạy `node tests/persistence-check.mjs`. Các lệnh trên dùng cổng 8081; riêng bộ chat và persistence cố định địa chỉ này. Bảo đảm `DB_URL`, `DB_USER`, `DB_PASSWORD` không ghi đè cấu hình database test.
+
+Xem [database và công cụ quản lý](database/README.md), [frontend](frontend/README.md), [hợp đồng API](docs/API.md).

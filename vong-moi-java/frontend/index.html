@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#285b43"><meta name="description" content="Vòng Mới — tìm chủ mới cho những món đồ còn giá trị. Mua bán và trao đổi đồ cũ dễ dàng, tiết kiệm, bền vững.">
+  <title>Vòng Mới — Đồ cũ, giá trị mới</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Chuyển đến nội dung</a>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-9.5 9 10 10 0 0 1-4-.8L3 21l1.4-4.3A9 9 0 1 1 21 11.5Z"/><path d="M8 10h8M8 14h5"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+ <symbol id="i-exchange" viewBox="0 0 24 24"><path d="M4 7h15l-4-4m5 14H5l4 4M19 7l-4 4M5 17l4-4"/></symbol>
+ <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 3C7 1 1 9 5 16s17 3 15-13ZM3 21 16 8"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+ <symbol id="i-electronics" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5M7 7h10"/></symbol>
+ <symbol id="i-furniture" viewBox="0 0 24 24"><path d="M5 12V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5M3 11a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v7H3v-7ZM5 18v3m14-3v3"/></symbol>
+ <symbol id="i-books" viewBox="0 0 24 24"><path d="M12 5C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1Zm0 0v15"/></symbol>
+ <symbol id="i-fashion" viewBox="0 0 24 24"><path d="m8 3-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4a4 4 0 0 1-8 0Z"/></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
+ <symbol id="i-sports" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M6 5c8 4 4 10 12 14M18 5C10 9 14 15 6 19"/></symbol>
+ <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9Z"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z"/><path d="m8 12 3 3 5-6"/></symbol>
+ <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/></symbol>
+ <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2"/></symbol>
+ <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H4v16h5m5-12 4 4-4 4m-6-4h10"/></symbol>
+ <symbol id="i-bag" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3L4 7ZM8 7V5a4 4 0 0 1 8 0v2"/></symbol>
+</defs></svg>
+<div class="topbar"><div class="container"><span><svg class="icon"><use href="#i-leaf"/></svg> Cho đồ cũ một hành trình mới</span><button data-action="guide">Mẹo giao dịch an toàn <span>↗</span></button></div></div>
+<header class="header">
+ <div class="container header-main">
+  <a href="#" class="brand" aria-label="Vòng Mới — Trang chủ"><span class="brand-mark">v<span>↗</span></span><span>vòng mới<span class="brand-dot">.</span></span></a>
+  <form id="search-form" class="searchbox" role="search"><svg class="icon"><use href="#i-search"/></svg><input id="search" name="q" type="search" placeholder="Bạn đang tìm món đồ gì?" aria-label="Tìm sản phẩm"><button type="submit" aria-label="Tìm kiếm"><svg class="icon"><use href="#i-arrow"/></svg></button></form>
+  <div class="header-actions"><button class="icon-button" data-action="favorites" title="Yêu thích" aria-label="Sản phẩm yêu thích"><svg class="icon"><use href="#i-heart"/></svg><span id="favorite-count" class="counter" hidden></span></button><button class="icon-button" data-action="messages" title="Tin nhắn" aria-label="Tin nhắn"><svg class="icon"><use href="#i-chat"/></svg></button><span class="header-divider"></span><button id="account-button" class="account-button" data-action="account"><svg class="icon"><use href="#i-user"/></svg><span>Đăng nhập</span></button><button class="button primary post-button" data-action="post"><svg class="icon"><use href="#i-plus"/></svg><span>Đăng tin miễn phí</span></button></div>
+ </div>
+ <nav class="container nav" aria-label="Điều hướng chính"><div class="nav-links"><button data-view="home" class="active">Khám phá</button><button data-view="exchange">Trao đổi đồ <span class="tiny-tag">THỬ NGAY</span></button><button data-view="favorites">Đồ yêu thích</button><button data-view="mine">Tin của tôi</button><button data-view="admin" id="admin-nav" hidden>Quản trị</button></div><button class="nav-location" data-action="location"><svg class="icon"><use href="#i-pin"/></svg><span id="nav-location">Toàn quốc</span><svg class="icon small"><use href="#i-down"/></svg></button></nav>
+</header>
+<main id="main" tabindex="-1">
+ <div id="home-content">
+  <section class="container hero" aria-label="Mua bán và trao đổi đồ cũ"><div class="hero-copy"><div class="eyebrow"><span></span> ÍT LÃNG PHÍ HƠN. NHIỀU GIÁ TRỊ HƠN.</div><h1>Đồ cũ với bạn.<br><em>Mới với ai đó.</em></h1><p>Món đồ bạn không còn dùng có thể là điều ai đó đang tìm.<br class="desktop-only"> Cùng mua, bán và trao đổi — để những giá trị tiếp nối.</p><div class="hero-actions"><button class="button primary" data-action="explore">Khám phá ngay <svg class="icon"><use href="#i-arrow"/></svg></button><button class="hero-link" data-view="exchange"><svg class="icon"><use href="#i-exchange"/></svg> Mình đổi đồ nhé</button></div><div class="hero-trust"><span><svg class="icon"><use href="#i-check"/></svg> Đăng tin miễn phí</span><span><svg class="icon"><use href="#i-check"/></svg> Kết nối trực tiếp</span><span><svg class="icon"><use href="#i-check"/></svg> Sống xanh hơn</span></div></div>
+  <div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-dots"></div><div class="hero-photo hero-chair"><img src="https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=600&q=85" alt="" data-fallback="furniture"><span>Chiếc ghế êm, một góc nhà mới.</span></div><div class="hero-photo hero-camera"><img src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=85" alt="" data-fallback="electronics"></div><div class="floating-label"><span class="round-icon"><svg class="icon"><use href="#i-exchange"/></svg></span><div>Một vòng đời mới<small>Bắt đầu từ một kết nối</small></div></div><div class="green-stamp"><svg class="icon"><use href="#i-leaf"/></svg><span>ĐỒ CŨ<br>GIÁ TRỊ MỚI</span></div><span class="art-star">✳</span></div>
+ </section>
+ <section class="container categories-section"><div class="section-line"><h2>Bạn đang tìm gì?</h2><span>Có một món đồ dành cho bạn</span></div><div id="categories" class="categories"></div></section>
+ </div>
+ <section id="marketplace" class="container marketplace"><aside id="filters" class="filters"><div class="filter-title"><h3><svg class="icon"><use href="#i-filter"/></svg> Bộ lọc tìm kiếm</h3><button class="text-button" data-action="reset">Đặt lại</button></div><div class="filter-group"><h4>Danh mục</h4><div id="category-filters"></div></div><div class="filter-group"><h4>Khu vực</h4><label class="sr-only" for="location-filter">Khu vực</label><select id="location-filter"></select></div><div class="filter-group"><h4>Khoảng giá</h4><div class="price-fields"><input id="price-min" type="number" min="0" max="10000000000" placeholder="Từ" aria-label="Giá tối thiểu"><span>–</span><input id="price-max" type="number" min="0" max="10000000000" placeholder="Đến" aria-label="Giá tối đa"></div><span class="input-hint">Đơn vị: VNĐ</span><button class="button outline full compact" data-action="apply-price">Áp dụng</button></div><div class="filter-group"><h4>Tình trạng sản phẩm</h4><label class="check-row"><input type="checkbox" id="condition-filter"> Gần như mới (từ 95%)</label><label class="check-row"><input type="checkbox" id="exchange-filter"> Có thể trao đổi</label></div><div class="filter-green"><svg class="icon"><use href="#i-leaf"/></svg><h4>Mỗi món đồ,<br>thêm một vòng đời.</h4><p>Mua một món đồ cũ là bớt đi một chút lãng phí.</p></div></aside>
+ <div class="results"><div class="results-heading"><div><span id="section-eyebrow" class="eyebrow muted">GÓC ĐỒ HAY</span><h2 id="listing-heading">Mới lên kệ</h2><p id="result-count" class="subtle" aria-live="polite">Đang tìm những món đồ thú vị…</p></div><div class="result-controls"><button class="button outline compact mobile-filter" data-action="filters"><svg class="icon"><use href="#i-filter"/></svg> Bộ lọc</button><select id="sort" aria-label="Sắp xếp sản phẩm"><option value="newest">Mới nhất</option><option value="price-asc">Giá thấp đến cao</option><option value="price-desc">Giá cao đến thấp</option><option value="condition">Độ mới cao nhất</option></select></div></div><div id="active-filters" class="active-filters"></div><div id="listing-grid" class="listing-grid"></div><div id="load-more-area" class="load-more-area"></div></div>
+ </section>
+ <section id="workspace" class="container workspace" hidden></section>
+ <section id="community-banner" class="container community-banner"><div class="community-icon"><svg class="icon"><use href="#i-exchange"/></svg></div><div><span class="eyebrow">DỌN NHÀ NHẸ TÊNH, THÊM NIỀM VUI MỚI</span><h2>Đồ không dùng? Đừng để nằm yên.</h2><p>Đăng tin chỉ vài phút. Tìm người cần, trao thêm giá trị.</p></div><button class="button primary" data-action="post">Cho đồ cũ một cơ hội <svg class="icon"><use href="#i-arrow"/></svg></button></section>
+</main>
+<footer><div class="container footer-top"><div><a href="#" class="brand"><span class="brand-mark">v<span>↗</span></span><span>vòng mới<span class="brand-dot">.</span></span></a><p>Kết nối những món đồ.<br>Tiếp nối những giá trị.</p></div><div><h4>Khám phá Vòng Mới</h4><button data-view="home">Mua đồ cũ</button><button data-view="exchange">Trao đổi đồ</button><button data-action="post">Đăng tin miễn phí</button></div><div><h4>Đồng hành cùng bạn</h4><button data-action="guide">Hướng dẫn giao dịch</button><button data-action="rules">Quy định đăng tin</button><button data-action="privacy">Quyền riêng tư</button></div><div class="footer-note"><svg class="icon"><use href="#i-leaf"/></svg><h4>Tiêu dùng có ý thức.<br>Sống xanh từ điều nhỏ.</h4><span id="demo-label"></span></div></div><div class="container footer-bottom"><span>© <span id="year"></span> Vòng Mới. Đồ cũ, giá trị mới.</span><button data-view="admin">Khu vực quản trị</button><span>Được tạo để cùng nhau tái sử dụng <span class="green">♡</span></span></div></footer>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-inner"><button class="modal-close icon-button" data-action="close-modal" aria-label="Đóng"><svg class="icon"><use href="#i-close"/></svg></button><div id="modal-content"></div></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body></html>

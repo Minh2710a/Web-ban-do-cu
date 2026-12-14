@@ -1,0 +1,28 @@
+# Local setup files and source archives
+/.setup/
+*.zip
+
+# Build output (paths are relative to this repository root)
+/vong-moi-java/build/
+/vong-moi-java/target/
+/vong-moi-java/backend/target/
+
+# Local database credentials, data, runtime and backups
+/vong-moi-java/database/config/*.local.properties
+/vong-moi-java/database/json/
+/vong-moi-java/database/json-*/
+/vong-moi-java/database/test-data/
+/vong-moi-java/database/runtime/
+/vong-moi-java/database/backups/
+
+# Logs, environment overrides and editor settings
+*.log
+.env
+.env.*
+!.env.example
+!.env.sample
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
