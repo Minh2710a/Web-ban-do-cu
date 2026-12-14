@@ -1,74 +1,90 @@
 package vn.vongmoi.tools;
 
+import vn.vongmoi.config.AppConfig;
+import vn.vongmoi.config.DatabaseConfig;
 import vn.vongmoi.config.ProjectPaths;
-import vn.vongmoi.repository.MariaDbStore;
-
-
+import vn.vongmoi.repository.DatabaseMigrations;
 import java.io.*;
 import java.nio.file.*;
 import java.security.SecureRandom;
 import java.sql.*;
 import java.util.*;
 
-/** Local setup tool. Credentials are generated into ignored config files, never printed. */
+/** Creates project databases and non-superuser owners; credentials stay in ignored files. */
 public final class DbSetup {
+    public static final String ADMIN_FILE = "database/config/postgresql-admin.local.properties";
+
     public static void main(String[] args) throws Exception {
-        Class.forName("org.mariadb.jdbc.Driver");
-        boolean bootstrap=Arrays.asList(args).contains("--bootstrap-local");
-        Path adminFile=ProjectPaths.resolve(System.getenv().getOrDefault("DB_ADMIN_CONFIG","database/config/mariadb-admin.local.properties"));
-        Properties admin=MariaDbStore.readConfig(adminFile.toString());
-        String url=System.getenv().getOrDefault("DB_ADMIN_URL",admin.getProperty("url","jdbc:mariadb://127.0.0.1:3307/?connectTimeout=5000"));
-        String user=System.getenv().getOrDefault("DB_ADMIN_USER",admin.getProperty("user","root"));
-        String password=System.getenv().getOrDefault("DB_ADMIN_PASSWORD",admin.getProperty("password",""));
-        try(Connection c=DriverManager.getConnection(url,user,password)) {
-            if(bootstrap) {
-                try(Statement s=c.createStatement(); ResultSet r=s.executeQuery("SELECT @@port,@@datadir")) {
-                    r.next(); Path expected=ProjectPaths.resolve("database/runtime/data").toAbsolutePath().normalize(); Path actual=Paths.get(r.getString(2)).toAbsolutePath().normalize();
-                    if(r.getInt(1)!=3307 || !expected.equals(actual)) throw new IllegalStateException("Bootstrap chỉ được phép với instance riêng tại database/runtime/data:3307.");
-                }
-                // The fresh Windows instance grants PUBLIC access to test schemas by default.
-                // Remove those defaults only on this verified project-owned instance.
-                List<String> publicSchemas=new ArrayList<>();
-                try(Statement s=c.createStatement(); ResultSet r=s.executeQuery("SHOW GRANTS FOR PUBLIC")) {
-                    while(r.next()) {
-                        java.util.regex.Matcher m=java.util.regex.Pattern.compile(" ON `([^`]+)`\\.\\* TO PUBLIC").matcher(r.getString(1));
-                        if(m.find() && (m.group(1).equals("test") || m.group(1).equals("test\\_%"))) publicSchemas.add(m.group(1));
-                    }
-                }
-                for(String schema:publicSchemas) try(Statement s=c.createStatement()) { s.execute("REVOKE ALL PRIVILEGES ON `"+schema+"`.* FROM PUBLIC"); }
-            }
-            setup(c,url,"vong_moi","vong_moi_app","database/config/database.local.properties");
-            setup(c,url,"vong_moi_test","vong_moi_test","database/config/database-test.local.properties");
-            if(bootstrap && !Files.exists(adminFile)) {
-                String newPassword=secret(); Properties p=new Properties(); p.setProperty("url",url); p.setProperty("user",user); p.setProperty("password",newPassword);
-                Path pending=adminFile.resolveSibling("admin-pending.local.properties"); writeConfig(pending,p);
-                try(Statement s=c.createStatement()) { s.execute("ALTER USER 'root'@'localhost' IDENTIFIED BY '"+newPassword+"'"); }
-                Files.move(pending,adminFile,StandardCopyOption.REPLACE_EXISTING);
-                System.out.println("Đã đặt mật khẩu ngẫu nhiên cho root của instance riêng; cấu hình lưu cục bộ.");
-            }
-            System.out.println("MariaDB sẵn sàng: vong_moi và vong_moi_test. Không thay đổi database khác.");
+        if (Arrays.asList(args).contains("--bootstrap-local")) DbLocal.main(new String[]{"init"});
+        DatabaseConfig admin = adminConfig();
+        try (Connection c = admin.connect()) {
+            setup(c, admin.url, "vong_moi", "vong_moi_app", DatabaseConfig.DEFAULT_FILE);
+            setup(c, admin.url, "vong_moi_test", "vong_moi_test", "database/config/postgresql-test.local.properties");
         }
+        System.out.println("PostgreSQL ready: vong_moi and vong_moi_test. Liquibase migrations applied.");
     }
-    private static void setup(Connection admin,String adminUrl,String database,String appUser,String configFile) throws Exception {
-        // Database and account identifiers are constants above, never visitor-controlled.
-        Path file=ProjectPaths.resolve(configFile); Properties config=MariaDbStore.readConfig(configFile);
-        String appPassword=config.getProperty("password"); boolean newConfig=appPassword==null;
-        if(newConfig) appPassword=secret();
-        try(Statement s=admin.createStatement()) { s.execute("CREATE DATABASE IF NOT EXISTS `"+database+"` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"); }
-        admin.setCatalog(database);
-        String sql=Files.readString(ProjectPaths.resolve("database/schema.sql")).replaceAll("(?m)^\\s*--.*$","");
-        for(String statement:sql.split(";")) if(!statement.trim().isEmpty()) try(Statement s=admin.createStatement()) { s.execute(statement.trim()); }
-        // Never overwrite an existing account's password if local credentials were lost.
+
+    public static DatabaseConfig adminConfig() throws IOException {
+        Properties p = DatabaseConfig.read(AppConfig.env("DB_ADMIN_CONFIG", ADMIN_FILE));
+        return new DatabaseConfig(AppConfig.env("DB_ADMIN_URL", p.getProperty("url", "jdbc:postgresql://127.0.0.1:5432/postgres")),
+            AppConfig.env("DB_ADMIN_USER", p.getProperty("user", "postgres")),
+            AppConfig.env("DB_ADMIN_PASSWORD", p.getProperty("password", "")));
+    }
+
+    static void setup(Connection admin, String adminUrl, String database, String user, String file) throws Exception {
+        // Identifiers are fixed constants, never request input.
+        Properties p = DatabaseConfig.read(file);
         boolean exists;
-        try(PreparedStatement p=admin.prepareStatement("SELECT 1 FROM mysql.user WHERE User=? AND Host='localhost'")) { p.setString(1,appUser); try(ResultSet r=p.executeQuery()) { exists=r.next(); } }
-        if(exists && newConfig) throw new IllegalStateException("Tài khoản "+appUser+" đã tồn tại. Cần khôi phục "+configFile+"; không tự đặt lại mật khẩu.");
-        if(!exists) try(Statement s=admin.createStatement()) { if(!appPassword.matches("[a-f0-9]{64}")) throw new IllegalStateException("New account requires generated password"); s.execute("CREATE USER '"+appUser+"'@'localhost' IDENTIFIED BY '"+appPassword+"'"); }
-        try(Statement s=admin.createStatement()) { s.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON `"+database+"`.* TO '"+appUser+"'@'localhost'"); }
-        String prefix=adminUrl.substring(0,adminUrl.indexOf('/',"jdbc:mariadb://".length()));
-        config.setProperty("url",prefix+"/"+database+"?connectTimeout=5000&socketTimeout=15000"); config.setProperty("user",appUser); config.setProperty("password",appPassword);
-        try(Connection check=DriverManager.getConnection(config.getProperty("url"),appUser,appPassword); Statement s=check.createStatement(); ResultSet r=s.executeQuery("SELECT COUNT(*) FROM app_state")) { r.next(); }
-        writeConfig(file,config); System.out.println("Đã chuẩn bị "+database+" với tài khoản ứng dụng giới hạn trong database này.");
+        try (PreparedStatement s = admin.prepareStatement("SELECT 1 FROM pg_roles WHERE rolname=?")) {
+            s.setString(1, user);
+            try (ResultSet r = s.executeQuery()) { exists = r.next(); }
+        }
+        if (exists && !p.containsKey("password")) throw new IllegalStateException("Restore " + file + "; refusing to reset existing role " + user);
+        if (!exists) {
+            String password = secret();
+            p.setProperty("password", password);
+            p.setProperty("user", user);
+            p.setProperty("url", databaseUrl(adminUrl, database));
+            writeConfig(file, p);
+            try (Statement s = admin.createStatement()) {
+                s.execute("CREATE ROLE " + user + " LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '" + password + "'");
+            }
+        }
+        try (PreparedStatement s = admin.prepareStatement("SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=?")) {
+            s.setString(1, database);
+            try (ResultSet r = s.executeQuery()) {
+                if (r.next()) {
+                    if (!user.equals(r.getString(1))) throw new IllegalStateException("Database " + database + " has another owner; refusing to change it.");
+                    exists = true;
+                } else exists = false;
+            }
+        }
+        if (!exists) try (Statement s = admin.createStatement()) {
+            s.execute("CREATE DATABASE " + database + " OWNER " + user + " ENCODING 'UTF8' TEMPLATE template0");
+        }
+        p.setProperty("url", databaseUrl(adminUrl, database));
+        p.setProperty("user", user);
+        DatabaseMigrations.update(new DatabaseConfig(p.getProperty("url"), user, p.getProperty("password")));
+        writeConfig(file, p);
+        System.out.println("Prepared " + database + "; connection saved in " + file);
     }
-    private static String secret() { byte[] bytes=new byte[32]; new SecureRandom().nextBytes(bytes); StringBuilder b=new StringBuilder(); for(byte v:bytes) b.append(String.format("%02x",v)); return b.toString(); }
-    private static void writeConfig(Path file,Properties p) throws IOException { Files.createDirectories(file.toAbsolutePath().getParent()); try(Writer w=Files.newBufferedWriter(file)) { p.store(w,"LOCAL ONLY - database credentials. Do not commit or share."); } }
+
+    private static String databaseUrl(String url, String database) {
+        int slash = url.indexOf('/', "jdbc:postgresql://".length());
+        if (slash < 0) throw new IllegalArgumentException("DB_ADMIN_URL must include /postgres");
+        int query = url.indexOf('?', slash);
+        return url.substring(0, slash + 1) + database + (query < 0 ? "?connectTimeout=5&socketTimeout=30" : url.substring(query));
+    }
+
+    static String secret() {
+        byte[] bytes = new byte[32]; new SecureRandom().nextBytes(bytes);
+        StringBuilder b = new StringBuilder(); for (byte v : bytes) b.append(String.format("%02x", v));
+        return b.toString();
+    }
+
+    static void writeConfig(String file, Properties p) throws IOException {
+        Path path = ProjectPaths.resolve(file);
+        Files.createDirectories(path.getParent());
+        try (Writer w = Files.newBufferedWriter(path)) { p.store(w, "LOCAL ONLY - do not commit or share credentials."); }
+    }
 }

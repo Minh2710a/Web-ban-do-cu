@@ -18,7 +18,7 @@ public final class ApplicationRepository {
     private final Path file;
     private final boolean demo;
     private Map<String,Object> data;
-    private MariaDbStore database;
+    private PostgresStore database;
     private boolean dirty;
 
     public ApplicationRepository(AppConfig config) {
@@ -68,8 +68,10 @@ public final class ApplicationRepository {
     }
     @PostConstruct
     public void initialize() throws Exception {
-        if(!env("STORE","mariadb").equals("json")) {
-            database=new MariaDbStore();
+        String store = env("STORE", "postgresql");
+        if (!store.equals("postgresql") && !store.equals("json")) throw new IllegalArgumentException("STORE must be postgresql or json");
+        if(store.equals("postgresql")) {
+            database=new PostgresStore();
             try {
                 database.begin(true);
                 data=database.load();
@@ -80,7 +82,7 @@ public final class ApplicationRepository {
                         if(!demo && !Boolean.FALSE.equals(data.get("demo"))) throw new IOException("Không nhập dữ liệu demo vào production");
                         if(demo && Boolean.FALSE.equals(data.get("demo"))) throw new IOException("Không nhập dữ liệu production vào chế độ demo");
                         if(!data.containsKey("demo")) data.put("demo",demo);
-                        System.out.println("Nhập dữ liệu JSON hiện có vào MariaDB; giữ nguyên file nguồn.");
+                        System.out.println("Nhập dữ liệu JSON hiện có vào PostgreSQL; giữ nguyên file nguồn.");
                     } else data=new DataSeeder(null,demo).initializeData();
                     if(demo) new DataSeeder(data,demo).seedDemoChats();
                     database.save(data);
