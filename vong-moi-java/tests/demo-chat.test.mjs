@@ -23,10 +23,10 @@ test('every sample seller can log in and has a private two-way demo conversation
   await call('linh', 'conversations/demo-chat-minh/messages', undefined, 403);
 });
 test('new chat messages reach both real account sessions and remain Unicode', async () => {
-  const text = 'Demo MariaDB: Chào Minh Anh, mình muốn xem máy ảnh — ' + Date.now();
+  const text = 'Demo database: Chào Minh Anh, mình muốn xem máy ảnh — ' + Date.now();
   await call('demo', 'conversations/demo-chat-minh/messages', { text });
   assert.equal((await call('minh', 'conversations/demo-chat-minh/messages')).messages.at(-1).text, text);
-  const reply = 'Chào bạn! Tin nhắn hai chiều đã được lưu bằng MariaDB.';
+  const reply = 'Chào bạn! Tin nhắn hai chiều đã được lưu bằng database.';
   await call('minh', 'conversations/demo-chat-minh/messages', { text: reply });
   assert.equal((await call('demo', 'conversations/demo-chat-minh/messages')).messages.at(-1).text, reply);
 });

@@ -1,6 +1,6 @@
 # Dự án Vòng Mới
 
-Website mua bán và trao đổi đồ cũ, dùng **Spring Boot 2.7.18 / Java 11**, **HTML + CSS + JavaScript thuần** và **MariaDB qua JDBC**. Backend phục vụ cả API và frontend trong cùng một ứng dụng; có chế độ JSON để chạy thử khi chưa cài database.
+Website mua bán và trao đổi đồ cũ, dùng **Spring Boot 2.7.18 / Java 11**, **HTML + CSS + JavaScript thuần** và **PostgreSQL qua JDBC**. Backend phục vụ cả API và frontend trong cùng một ứng dụng; có chế độ JSON để chạy thử khi chưa cài database.
 
 ## Cấu trúc repository
 
@@ -17,26 +17,59 @@ cnpm/
     └── docs/API.md
 ```
 
-## Chạy nhanh sau khi clone
+## Chạy thử với PostgreSQL trên Windows
 
-Cài **JDK 11** và **Maven 3.6.3 trở lên**, bảo đảm `java` và `mvn` có trên `PATH`. Từ thư mục gốc repository, chạy trong PowerShell:
+Cần **JDK 11**, **Maven 3.6.3+** và **PostgreSQL**; `java` và `mvn` phải có trên `PATH`. Mở PowerShell mới tại thư mục gốc repository:
 
 ```powershell
 cd vong-moi-java
+# Chỉ chạy setup lần đầu trên máy mới; máy đã có cấu hình thì bỏ qua:
+.\scripts\setup-db.bat --bootstrap-local
+
+# Mỗi lần muốn chạy website với database:
+$env:PORT = '8082'
+.\scripts\start-demo.bat
+```
+
+Mở **http://localhost:8082**. Đăng nhập bằng `demo@vongmoi.vn` / `Demo@123`, hoặc `admin@vongmoi.vn` / `Admin@123` để xem quản trị. Script build JAR, khởi động PostgreSQL riêng ở **127.0.0.1:5433** rồi chạy website. Liquibase tự áp dụng migration trước khi ứng dụng đọc dữ liệu. Giữ cửa sổ này mở; không cần chạy DBeaver hoặc server frontend để website hoạt động.
+
+Setup mặc định dùng `C:/Program Files/PostgreSQL/18/bin`; nếu cài ở nơi khác, đặt `$env:POSTGRES_BIN` tới thư mục `bin` trước khi chạy. Xem [hướng dẫn database](vong-moi-java/database/README.md) nếu dùng PostgreSQL server có sẵn hoặc gặp lỗi kết nối.
+
+## Kiểm thử với database thật
+
+Cài **Node.js 24**. Khi PostgreSQL đã chạy, mở PowerShell thứ hai tại thư mục gốc repository:
+
+```powershell
+cd vong-moi-java
+node tests/run-tests.mjs --postgres
+```
+
+Runner tự tạo database test mới, build/chạy website test ở cổng **8081**, kiểm tra 11 nhóm API, 2 nhóm chat và dữ liệu sau restart. Kết quả thành công kết thúc bằng `PASS: monolith regression suites and persistence after restart.` Cổng 8081 phải trống; dừng website demo bằng Ctrl+C trước khi chạy test để Maven có thể build lại JAR; PostgreSQL vẫn chạy. Runner không sửa database `vong_moi` và tự dừng website test.
+
+Để dừng demo, nhấn **Ctrl+C** trong cửa sổ chạy website, sau đó chạy `.\scripts\stop-database.bat` từ `vong-moi-java` nếu muốn dừng cả PostgreSQL local.
+
+## Chạy JSON khi chưa có PostgreSQL
+
+Từ `vong-moi-java`:
+
+```powershell
 $env:STORE = 'json'
 $env:VONGMOI_DATA = 'database/json-local'
+$env:PORT = '8080'
 mvn -f backend/pom.xml spring-boot:run
 ```
 
-Mở **http://localhost:8080**. Lần đầu ứng dụng tự tạo dữ liệu và tài khoản demo; đăng nhập bằng `demo@vongmoi.vn` / `Demo@123`, hoặc `admin@vongmoi.vn` / `Admin@123` để xem quản trị. Không cần npm hoặc server frontend riêng.
+Mở **http://localhost:8080**. Chạy `node tests/run-tests.mjs` để kiểm thử riêng chế độ JSON.
 
-Để dùng MariaDB, làm theo [hướng dẫn thiết lập database](vong-moi-java/database/README.md), đặt `STORE=mariadb` rồi chạy ứng dụng. Script `vong-moi-java/scripts/start-demo.bat` dùng cổng web **8082** mặc định và chỉ khởi động được instance MariaDB riêng ở **3307** đã khởi tạo; script không tự cài database trên máy mới.
+## PostgreSQL, DBeaver và Liquibase
+
+Kết nối DBeaver tới `127.0.0.1:5433`, database `vong_moi`, user `vong_moi_app`; lấy mật khẩu từ `database/config/postgresql.local.properties` (không commit). Giá trị `password=` là mật khẩu thật dạng văn bản, không phải chuỗi mã hóa. Mật khẩu website demo ở trên là tài khoản khác. Liquibase quản lý schema, bao gồm bảng `users`; cách thêm migration và đổi mật khẩu DB nằm trong [hướng dẫn database](vong-moi-java/database/README.md).
 
 ## Tài liệu
 
 - [Hướng dẫn dự án](vong-moi-java/README.md): chạy bằng Maven/IDE/JAR, cấu hình, tài khoản demo và kiểm thử.
 - [Frontend](vong-moi-java/frontend/README.md): cấu trúc giao diện, tài nguyên và cách cập nhật.
-- [Database](vong-moi-java/database/README.md): thiết lập MariaDB, lưu trữ JSON và công cụ quản lý.
+- [Database](vong-moi-java/database/README.md): thiết lập PostgreSQL, lưu trữ JSON và công cụ quản lý.
 - [API](vong-moi-java/docs/API.md): các endpoint và quyền truy cập.
 
 ## Quản lý bằng Git

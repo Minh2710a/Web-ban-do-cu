@@ -22,7 +22,7 @@ test('public catalog, static frontend and sensitive fields', async () => {
   await request('guest', 'listings/pending-demo', undefined, 404);
   const html = await fetch(base + '/'); assert.equal(html.status, 200); assert.match(await html.text(), /Đồ cũ với bạn/); assert.match(html.headers.get('content-security-policy'), /script-src 'self'/);
   for (const path of ['/app.js', '/styles.css', '/base.css', '/assets/favicon.svg']) assert.equal((await fetch(base + path)).status, 200);
-  for (const path of ['/backend/src/main/java/vn/vongmoi/DemoApplication.java', '/database/json/store.json', '/database/config/database.local.properties', '/tools/generate-art.mjs', '/README.md']) {
+  for (const path of ['/backend/src/main/java/vn/vongmoi/DemoApplication.java', '/database/json/store.json', '/database/config/postgresql.local.properties', '/db/changelog/db.changelog-master.xml', '/tools/generate-art.mjs', '/README.md']) {
     assert.equal((await fetch(base + path)).status, 404);
   }
 });

@@ -1,8 +1,8 @@
 # Hợp đồng API Vòng Mới
 
-Backend Java phục vụ frontend và API cùng origin. Bản MariaDB demo chạy tại `http://localhost:8082`; bộ test dùng cổng 8081. JSON UTF-8. Các thao tác ghi dùng POST với `Content-Type: application/json`. Lỗi có dạng `{ "error": "Nội dung lỗi" }`, HTTP 400/401/403/404/409/413/415/429/500/503. Không bật CORS.
+Backend Java phục vụ frontend và API cùng origin. Bản PostgreSQL demo chạy tại `http://localhost:8082`; bộ test dùng cổng 8081. JSON UTF-8. Các thao tác ghi dùng POST với `Content-Type: application/json`. Lỗi có dạng `{ "error": "Nội dung lỗi" }`, HTTP 400/401/403/404/409/413/415/429/500/503. Không bật CORS.
 
-Hợp đồng request/response được giữ nguyên khi chuyển sang MariaDB. Dữ liệu nằm trong các bảng quan hệ; mỗi request dùng transaction JDBC, các thao tác ghi được điều phối bằng khóa hàng. Xem `database/schema.sql` và `database/README.md`.
+Hợp đồng request/response được giữ nguyên khi chuyển sang PostgreSQL. Dữ liệu nằm trong các bảng quan hệ; mỗi request dùng transaction JDBC, các thao tác ghi được điều phối bằng khóa bảng `app_state`. Liquibase quản lý schema trong `backend/src/main/resources/db/changelog/`. Xem `database/README.md`.
 
 | Phương thức | Đường dẫn | Quyền / dữ liệu |
 |---|---|---|

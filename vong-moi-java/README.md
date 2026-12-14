@@ -1,6 +1,6 @@
 # Vòng Mới — mua bán và trao đổi đồ cũ
 
-Backend **Spring Boot 2.7.18 / Java 11**, frontend **HTML + CSS + JavaScript**, database **MariaDB** qua JDBC. Một ứng dụng monolith phục vụ cả API và frontend.
+Backend **Spring Boot 2.7.18 / Java 11**, frontend **HTML + CSS + JavaScript**, database **PostgreSQL** qua JDBC. Một ứng dụng monolith phục vụ cả API và frontend.
 
 ## Cấu trúc
 
@@ -18,14 +18,14 @@ vong-moi-java/
 │       │   ├── model/        # RequestContext, ApiError
 │       │   ├── util/         # JSON, validation, mật khẩu
 │       │   └── tools/        # Công cụ database CLI
-│       └── resources/       # application.properties, logging
+│       └── resources/       # application.properties, logging, db/changelog (Liquibase)
 ├── frontend/                # index.html, app.js, CSS, assets, tools
 ├── database/
-│   ├── schema.sql
+│   ├── schema.sql           # Chỉ dẫn tới changelog; không chạy DDL từ file này
 │   ├── config/              # Ví dụ cấu hình và *.local.properties
 │   ├── json/                # Dữ liệu JSON cục bộ, không đưa lên Git
 │   ├── test-data/           # Dữ liệu kiểm thử JSON cũ, không đưa lên Git
-│   └── runtime/             # Instance MariaDB cục bộ, không đưa lên Git
+│   └── runtime/             # Instance PostgreSQL cục bộ, không đưa lên Git
 ├── scripts/                 # Chạy app, demo, setup/dừng database
 ├── tests/                   # Kiểm thử HTTP và persistence
 └── docs/API.md              # Hợp đồng API
@@ -33,13 +33,13 @@ vong-moi-java/
 
 ## Yêu cầu và thư mục chạy lệnh
 
-Cần JDK 11 và Maven 3.6.3 trở lên trên `PATH`. Dùng Node.js 24 nếu chạy bộ kiểm thử hoặc công cụ tạo SVG; chạy website không cần Node.js/npm. MariaDB chỉ cần khi chọn `STORE=mariadb` (mặc định).
+Cần JDK 11 và Maven 3.6.3 trở lên trên `PATH`. Dùng Node.js 24 nếu chạy bộ kiểm thử hoặc công cụ tạo SVG; chạy website không cần Node.js/npm. PostgreSQL chỉ cần khi chọn `STORE=postgresql` (mặc định).
 
 Các lệnh dưới đây chạy từ thư mục `vong-moi-java`, trừ khi có lệnh `cd` riêng. Ví dụ biến môi trường dùng PowerShell; trên Linux/macOS dùng `export TEN_BIEN=gia_tri`.
 
 ## Chạy Spring Boot
 
-Với MariaDB, [thiết lập schema và tài khoản ứng dụng](database/README.md) trước khi chạy. Nếu vừa chạy chế độ JSON trong cùng terminal, đặt `$env:STORE = 'mariadb'` để chuyển lại.
+Với PostgreSQL, [thiết lập schema và tài khoản ứng dụng](database/README.md) trước khi chạy. Nếu vừa chạy chế độ JSON trong cùng terminal, đặt `$env:STORE = 'postgresql'` để chuyển lại.
 
 Từ thư mục `vong-moi-java`:
 
@@ -48,7 +48,7 @@ cd backend
 mvn spring-boot:run
 ```
 
-Mở **http://localhost:8080**. MariaDB cần đang chạy và có cấu hình tại `database/config/database.local.properties` (hoặc các biến `DB_URL`, `DB_USER`, `DB_PASSWORD`). Backend không tự tạo schema khi khởi động.
+Mở **http://localhost:8080**. PostgreSQL cần đang chạy và có cấu hình tại `database/config/postgresql.local.properties` (hoặc các biến `DB_URL`, `DB_USER`, `DB_PASSWORD`). Liquibase tự áp dụng schema trước khi đọc dữ liệu khi khởi động (LIQUIBASE_ENABLED=true mặc định).
 
 Trong IDE, import `backend/pom.xml`, chọn JDK 11 rồi chạy `vn.vongmoi.DemoApplication`. Working directory có thể là thư mục dự án hoặc `backend/`; `ProjectPaths` tìm đúng cấu hình và dữ liệu ở thư mục dự án.
 
@@ -62,7 +62,7 @@ mvn -f backend/pom.xml spring-boot:run
 sh scripts/run.sh
 ```
 
-Chạy ngay sau khi clone, không cần MariaDB, dùng thư mục JSON riêng:
+Chạy ngay sau khi clone, không cần PostgreSQL, dùng thư mục JSON riêng:
 
 ```powershell
 $env:STORE = 'json'
@@ -83,15 +83,18 @@ JAR chứa embedded Tomcat, JDBC driver và frontend. Cấu hình, dữ liệu v
 
 ## Demo trên Windows
 
-Chỉ dùng sau khi đã [khởi tạo instance MariaDB riêng](database/README.md) tại `database/runtime/data/`, cổng 3307, và có các file cấu hình cục bộ. Script không tự cài MariaDB hoặc tạo instance trên máy mới. Từ thư mục dự án:
+Chỉ dùng sau khi đã [khởi tạo instance PostgreSQL riêng](database/README.md) tại `database/runtime/postgresql-data/`, cổng 5433, và có các file cấu hình cục bộ. Script không tự cài PostgreSQL hoặc tạo instance trên máy mới. Từ thư mục dự án:
 
 ```powershell
+$env:PORT = '8082'
 .\scripts\start-demo.bat
 ```
 
-Script đóng gói bằng Maven, khởi động MariaDB riêng tại **127.0.0.1:3307** nếu cần, đặt `STORE=mariadb`, `DEMO_MODE=true`, `DB_CONFIG=database/config/database.local.properties`, rồi chạy Spring Boot. Mở **http://localhost:8082/#messages**; nếu đã đặt `PORT`, script dùng cổng đó thay cho 8082. MariaDB ở cổng 3306 không bị chỉnh sửa.
+Nếu chạy lần đầu trên máy mới, chạy `.\scripts\setup-db.bat --bootstrap-local` trước. Máy đã có `database/config/postgresql.local.properties` và cluster local thì chỉ cần lệnh start ở trên. Setup mới sinh mật khẩu ngẫu nhiên; không dùng một mật khẩu cố định cho mọi bản clone. DBeaver chỉ dùng để quản lý dữ liệu, không cần mở để chạy website.
 
-Các tài khoản dưới đây được tạo khi khởi tạo dữ liệu demo mới, áp dụng cho cả MariaDB và JSON:
+Script đóng gói bằng Maven, khởi động PostgreSQL riêng tại **127.0.0.1:5433** nếu cần, đặt `STORE=postgresql`, `DEMO_MODE=true`, `DB_CONFIG=database/config/postgresql.local.properties`, rồi chạy Spring Boot. Mở **http://localhost:8082/#messages**; nếu đã đặt `PORT`, script dùng cổng đó thay cho 8082. PostgreSQL ở cổng 5432 không bị chỉnh sửa.
+
+Các tài khoản dưới đây được tạo khi khởi tạo dữ liệu demo mới, áp dụng cho cả PostgreSQL và JSON:
 
 | Người dùng | Email | Mật khẩu |
 |---|---|---|
@@ -103,16 +106,23 @@ Các tài khoản dưới đây được tạo khi khởi tạo dữ liệu demo
 
 Dữ liệu demo mới có 12 tin đã duyệt, 1 tin chờ duyệt, 4 hội thoại và 16 tin nhắn mẫu. Hội thoại mẫu chỉ được thêm một lần; dữ liệu cũ có thể khác nếu sản phẩm đã đổi trạng thái hoặc đã có hội thoại tương ứng. Dùng hai trình duyệt hoặc cửa sổ ẩn danh để thử chat hai chiều; các tab thường chia sẻ cookie. Tin nhắn mới được lưu thật và cập nhật trong khoảng 5 giây, không có bot tự trả lời.
 
+## DBeaver và Liquibase
+
+Xem [hướng dẫn database](database/README.md) để tạo PostgreSQL local, mở bảng `users` trong DBeaver và thêm migration. Changelog nằm trong `backend/src/main/resources/db/changelog/`; thêm changeset mới thay vì sửa changeset đã áp dụng. Dùng `scripts/migrate-db.bat` để chạy migration riêng.
+
+Kết nối DBeaver local: `127.0.0.1:5433`, database `vong_moi`, user `vong_moi_app`. Giá trị `password=` trong `database/config/postgresql.local.properties` là mật khẩu kết nối thật, không mã hóa. Khi đổi mật khẩu, cần đổi cả PostgreSQL role và file này, cập nhật comment nếu có, cập nhật DBeaver rồi restart backend. Mật khẩu DB độc lập với mật khẩu đăng nhập website.
+
 ## Cấu hình
 
 | Biến môi trường | Mặc định / ý nghĩa |
 |---|---|
 | `HOST`, `PORT` | `127.0.0.1`, `8080`; demo chỉ cho phép bind loopback |
-| `STORE` | `mariadb`; đặt đúng `json` để dùng file JSON |
-| `DB_CONFIG` | `database/config/database.local.properties` |
+| `STORE` | `postgresql`; đặt đúng `json` để dùng file JSON |
+| `LIQUIBASE_ENABLED` | `true`; tự chạy migration trước khi đọc dữ liệu |
+| `DB_CONFIG` | `database/config/postgresql.local.properties` |
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | Ghi đè từng giá trị `url`, `user`, `password` trong file cấu hình |
-| `VONGMOI_DATA` | `database/json`; thư mục chứa `store.json`, cũng là nguồn nhập JSON vào MariaDB |
-| `IMPORT_JSON` | `true`; chỉ nhập JSON nếu MariaDB chưa có dữ liệu ứng dụng và file tồn tại |
+| `VONGMOI_DATA` | `database/json`; thư mục chứa `store.json`, cũng là nguồn nhập JSON vào PostgreSQL |
+| `IMPORT_JSON` | `true`; chỉ nhập JSON nếu PostgreSQL chưa có dữ liệu ứng dụng và file tồn tại |
 | `VONGMOI_HOME` | Gốc để phân giải đường dẫn cấu hình/dữ liệu; mặc định tự tìm từ working directory |
 | `DEMO_MODE` | `true`; tạo dữ liệu mẫu khi kho dữ liệu mới được khởi tạo |
 | `PUBLIC_ORIGIN`, `COOKIE_SECURE` | Origin công khai được phép gửi yêu cầu ghi; cookie Secure mặc định `false` |
@@ -123,11 +133,11 @@ Dữ liệu demo mới có 12 tin đã duyệt, 1 tin chờ duyệt, 4 hội tho
 
 Ứng dụng hỗ trợ đăng ký/xác thực email, đăng nhập, đăng tin kèm ảnh, tìm kiếm/lọc, yêu thích, chat, trao đổi sản phẩm, hoàn tất giao dịch, đánh giá, báo cáo và quản trị. Không có thanh toán online hoặc phí đăng tin.
 
-Luồng xử lý: `HttpController → MarketplaceService → ApplicationRepository → MariaDbStore` (hoặc JSON). Spring tạo và nối các bean. Repository quản lý transaction JDBC trực tiếp; mỗi request API dùng cùng một khóa đồng bộ. Không dùng `@Transactional` chồng lên transaction hiện có.
+Luồng xử lý: `HttpController → MarketplaceService → ApplicationRepository → PostgresStore` (hoặc JSON). Spring tạo và nối các bean. Repository quản lý transaction JDBC trực tiếp; mỗi request API dùng cùng một khóa đồng bộ. Không dùng `@Transactional` chồng lên transaction hiện có.
 
-Các bảng: `app_state`, `users`, `listings`, `listing_images`, `conversations`, `messages`, `favorites`, `reviews`, `reports`. Ghi dữ liệu dùng transaction và khóa hàng điều phối. Backend tải bảng vào bộ nhớ trong phạm vi request, phù hợp đồ án nhỏ; dữ liệu lớn cần truy vấn phân trang và connection pool.
+Các bảng: `app_state`, `users`, `listings`, `listing_images`, `conversations`, `messages`, `favorites`, `reviews`, `reports`. Ghi dữ liệu dùng transaction và khóa bảng điều phối. Backend tải bảng vào bộ nhớ trong phạm vi request, phù hợp đồ án nhỏ; dữ liệu lớn cần truy vấn phân trang và connection pool.
 
-MariaDB đã có schema nhưng chưa có dữ liệu ứng dụng có thể nhập `database/json/store.json` lần đầu (hoặc `store.json` trong `VONGMOI_DATA`); file gốc được giữ nguyên. Không có file JSON thì backend tự khởi tạo dữ liệu theo `DEMO_MODE`. `IMPORT_JSON=false` bỏ bước nhập. `STORE=json` dùng file JSON, mặc định tại `database/json/store.json`. `database/test-data/` chỉ giữ dữ liệu kiểm thử cũ, runner hiện tại không dùng thư mục này.
+PostgreSQL đã có schema nhưng chưa có dữ liệu ứng dụng có thể nhập `database/json/store.json` lần đầu (hoặc `store.json` trong `VONGMOI_DATA`); file gốc được giữ nguyên. Không có file JSON thì backend tự khởi tạo dữ liệu theo `DEMO_MODE`. `IMPORT_JSON=false` bỏ bước nhập. `STORE=json` dùng file JSON, mặc định tại `database/json/store.json`. `database/test-data/` chỉ giữ dữ liệu kiểm thử cũ, runner hiện tại không dùng thư mục này.
 
 Mật khẩu PBKDF2-HMAC-SHA256 210.000 vòng, salt riêng. Cookie HttpOnly/SameSite=Lax; phiên 24 giờ trong bộ nhớ nên restart cần đăng nhập lại. Backend kiểm tra quyền chat, chủ tin, admin và đánh giá.
 
@@ -139,20 +149,34 @@ Production dùng database riêng, `DEMO_MODE=false` và `IMPORT_JSON=false`; l�
 
 ## Kiểm thử
 
-Từ thư mục dự án:
+### PostgreSQL — kiểm thử tự động
+
+Khởi động PostgreSQL local bằng demo ở trên. Mở terminal thứ hai trong `vong-moi-java` (Node.js 24, cổng 8081 trống):
+
+```powershell
+node tests/run-tests.mjs --postgres
+```
+
+Runner dùng cấu hình admin setup để tạo database/role mới có tên `vong_moi_test_<id>` cho mỗi lần chạy, không sửa database `vong_moi`. Runner gọi Maven, áp dụng Liquibase, chạy JAR tại 8081, kiểm tra 11 nhóm API và 2 nhóm chat, restart rồi kiểm tra persistence. Dừng website demo bằng Ctrl+C trước khi chạy test để Maven có thể build lại JAR; PostgreSQL vẫn chạy. Thành công kết thúc bằng `PASS: monolith regression suites and persistence after restart.`
+
+Website test được dừng tự động. Log và cấu hình kết nối test nằm trong `backend/target/test-runs/`; database/role test được giữ lại để kiểm tra. `mvn clean` xóa file test cục bộ, không xóa database PostgreSQL. `mvn package` chỉ đóng gói, không chạy các bài kiểm thử Node.js này.
+
+### JSON — kiểm thử không cần database
 
 ```powershell
 node tests/run-tests.mjs
 ```
 
-Runner gọi Maven, chạy JAR với kho JSON mới ở một working directory riêng trong `backend/target/test-runs/`, kiểm tra 11 nhóm API và 2 nhóm chat, restart rồi kiểm tra persistence. Không cần MariaDB. Cổng 8081 phải trống. Server test được dừng sau khi chạy; dữ liệu/log giữ lại cho đến khi chạy `mvn -f backend/pom.xml clean`. Bộ API kiểm tra quyền truy cập và việc không công khai source/config/tool frontend. `mvn package` chỉ đóng gói, không chạy các bài kiểm thử Node.js này.
+Runner chạy cùng các nhóm kiểm thử với kho JSON mới, dùng cổng 8081 và tự kiểm tra dữ liệu sau restart. Cả hai chế độ kiểm tra quyền truy cập và việc không công khai source/config/changelog qua HTTP.
 
-Kiểm thử MariaDB dùng database `vong_moi_test` riêng do công cụ setup tạo. Các bài test ghi dữ liệu và giả định dữ liệu demo ban đầu, vì vậy dùng database test mới/chưa bị thay đổi bởi lần test trước. Trong cửa sổ thứ nhất:
+### PostgreSQL — chạy test thủ công
+
+Kiểm thử PostgreSQL dùng database `vong_moi_test` riêng do công cụ setup tạo. Các bài test ghi dữ liệu và giả định dữ liệu demo ban đầu, vì vậy dùng database test mới/chưa bị thay đổi bởi lần test trước. Trong cửa sổ thứ nhất:
 
 ```powershell
-$env:STORE = 'mariadb'
+$env:STORE = 'postgresql'
 $env:DEMO_MODE = 'true'
-$env:DB_CONFIG = 'database/config/database-test.local.properties'
+$env:DB_CONFIG = 'database/config/postgresql-test.local.properties'
 $env:PORT = '8081'
 $env:IMPORT_JSON = 'false'
 mvn -f backend/pom.xml spring-boot:run
@@ -168,3 +192,7 @@ node --test --test-isolation=none tests/demo-chat.test.mjs
 Restart server test với cùng database rồi chạy `node tests/persistence-check.mjs`. Các lệnh trên dùng cổng 8081; riêng bộ chat và persistence cố định địa chỉ này. Bảo đảm `DB_URL`, `DB_USER`, `DB_PASSWORD` không ghi đè cấu hình database test.
 
 Xem [database và công cụ quản lý](database/README.md), [frontend](frontend/README.md), [hợp đồng API](docs/API.md).
+
+## Dừng demo
+
+Nhấn **Ctrl+C** tại terminal chạy website. Nếu muốn dừng cả cluster local ở 5433, chạy `.\scripts\stop-database.bat` từ thư mục dự án. Lần sau `.\scripts\start-demo.bat` sẽ khởi động lại database và website.

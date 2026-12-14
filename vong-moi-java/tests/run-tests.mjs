@@ -1,4 +1,4 @@
-// Reproducible regression run against a real Java server and an isolated JSON store.
+// Reproducible regression run with an isolated JSON store or fresh PostgreSQL database.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const base = 'http://127.0.0.1:8081';
 const windows = process.platform === 'win32';
+const postgres = process.argv.includes('--postgres');
 let server;
 
 async function run(command, args) {
@@ -29,8 +30,13 @@ const mavenArgs = ['-q', '-f', 'backend/pom.xml', 'package'];
 await run(windows ? 'cmd.exe' : 'mvn', windows ? ['/d', '/c', 'mvn', ...mavenArgs] : mavenArgs);
 await mkdir(join(root, 'backend', 'target', 'test-runs'), { recursive: true });
 const dataDir = await mkdtemp(join(root, 'backend', 'target', 'test-runs', 'spring-boot-'));
-const env = { ...process.env, STORE: 'json', VONGMOI_DATA: dataDir, DEMO_MODE: 'true',
+const dbConfig = join(dataDir, 'postgresql.local.properties');
+if (postgres) await run('java', ['-Dfile.encoding=UTF-8', '-Dloader.main=vn.vongmoi.tools.DbTestSetup',
+  '-cp', 'backend/target/vong-moi.jar', 'org.springframework.boot.loader.PropertiesLauncher', dbConfig]);
+const env = { ...process.env, STORE: postgres ? 'postgresql' : 'json', VONGMOI_DATA: dataDir, DEMO_MODE: 'true',
+  DB_CONFIG: dbConfig, IMPORT_JSON: 'false', LIQUIBASE_ENABLED: 'true',
   HOST: '127.0.0.1', PORT: '8081', SMTP_HOST: '', SMTP_FROM: '', COOKIE_SECURE: 'false', TEST_URL: base };
+for (const key of ['DB_URL', 'DB_USER', 'DB_PASSWORD']) delete env[key];
 
 async function start() {
   const logPath = join(dataDir, 'server.log');
@@ -63,7 +69,7 @@ async function stop() {
 }
 
 try {
-  console.log(`Testing Spring Boot executable JAR with JSON storage: ${dataDir}`);
+  console.log(`Testing Spring Boot executable JAR with ${postgres ? 'PostgreSQL' : 'JSON'} storage: ${dataDir}`);
   await start();
   // Each suite has its own clients and runs sequentially against the same data.
   await run(process.execPath, ['--test', '--test-isolation=none', 'tests/api.test.mjs']);

@@ -16,8 +16,8 @@ const demoCookie = demoLogin.headers.get('set-cookie').split(';')[0];
 const chatResponse = await fetch(base + '/api/conversations/demo-chat-minh/messages', { headers: { Cookie: demoCookie } });
 assert.equal(chatResponse.status, 200);
 const chat = await chatResponse.json();
-assert.ok(chat.messages.some(m => m.text.includes('Demo MariaDB:')), 'Buyer message must survive restart');
-assert.ok(chat.messages.some(m => m.text.includes('hai chiều đã được lưu bằng MariaDB')), 'Seller reply must survive restart');
+assert.ok(chat.messages.some(m => m.text.includes('Demo database:')), 'Buyer message must survive restart');
+assert.ok(chat.messages.some(m => m.text.includes('hai chiều đã được lưu bằng database')), 'Seller reply must survive restart');
 await fetch(base + '/api/logout', { method: 'POST', headers: { Cookie: demoCookie, 'Content-Type': 'application/json' }, body: '{}' });
 for (const asset of ['camera', 'chair', 'headphones', 'books', 'lamp', 'shoes', 'bicycle', 'plant', 'keyboard', 'backpack', 'ceramics']) {
   const image = await fetch(`${base}/assets/products/${asset}.svg`); assert.equal(image.status, 200); assert.match(image.headers.get('content-type'), /image\/svg\+xml/); assert.match(await image.text(), /^<svg/);
