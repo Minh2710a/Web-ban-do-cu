@@ -7,7 +7,7 @@ import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
 
-/** Manages only the project-owned PostgreSQL cluster at loopback:5433. */
+/** Manages only the project-owned PostgreSQL cluster at loopback:5434. */
 public final class DbLocal {
     private static final Path DATA = ProjectPaths.resolve("database/runtime/postgresql-data");
     private static final Path BIN = Paths.get(System.getenv().getOrDefault("POSTGRES_BIN", "C:/Program Files/PostgreSQL/18/bin"));
@@ -17,10 +17,10 @@ public final class DbLocal {
         String command = args.length == 0 ? "status" : args[0];
         if (!Arrays.asList("init", "start", "stop", "status").contains(command)) throw new IllegalArgumentException("Use init, start, stop or status");
         if (command.equals("init") && !Files.exists(DATA.resolve("PG_VERSION"))) {
-            if (reachable()) throw new IllegalStateException("Port 5433 is already in use; refusing to initialize.");
+            if (reachable()) throw new IllegalStateException("Port 5434 is already in use; refusing to initialize.");
             Properties p = DatabaseConfig.read(LOCAL_ADMIN);
             if (!p.containsKey("password")) {
-                p.setProperty("url", "jdbc:postgresql://127.0.0.1:5433/postgres?connectTimeout=5");
+                p.setProperty("url", "jdbc:postgresql://127.0.0.1:5434/postgres?connectTimeout=5");
                 p.setProperty("user", "vong_moi_local_admin");
                 p.setProperty("password", DbSetup.secret());
                 DbSetup.writeConfig(LOCAL_ADMIN, p);
@@ -40,20 +40,20 @@ public final class DbLocal {
             return;
         }
         if (!reachable()) {
-            if (command.equals("status")) throw new IllegalStateException("Project PostgreSQL is not running on port 5433.");
+            if (command.equals("status")) throw new IllegalStateException("Project PostgreSQL is not running on port 5434.");
             if (!Files.exists(DATA.resolve("PG_VERSION"))) throw new IllegalStateException("Run scripts/setup-db.bat --bootstrap-local first.");
             run("pg_ctl", "-D", DATA.toString(), "-l", DATA.getParent().resolve("postgresql.log").toString(),
-                "-o", "-h 127.0.0.1 -p 5433", "-w", "start");
+                "-o", "-h 127.0.0.1 -p 5434", "-w", "start");
         }
         verify();
         if (command.equals("init") && !Files.exists(ProjectPaths.resolve(DbSetup.ADMIN_FILE))) {
             DbSetup.writeConfig(DbSetup.ADMIN_FILE, DatabaseConfig.read(LOCAL_ADMIN));
         }
-        System.out.println("Project PostgreSQL ready at 127.0.0.1:5433.");
+        System.out.println("Project PostgreSQL ready at 127.0.0.1:5434.");
     }
 
     private static boolean reachable() {
-        try (Socket s = new Socket()) { s.connect(new InetSocketAddress("127.0.0.1", 5433), 300); return true; }
+        try (Socket s = new Socket()) { s.connect(new InetSocketAddress("127.0.0.1", 5434), 300); return true; }
         catch (Exception e) { return false; }
     }
 
@@ -63,8 +63,8 @@ public final class DbLocal {
         try (Connection c = config.connect(); Statement s = c.createStatement();
              ResultSet r = s.executeQuery("SELECT inet_server_port(),current_setting('data_directory')")) {
             r.next();
-            if (r.getInt(1) != 5433 || !Paths.get(r.getString(2)).toAbsolutePath().normalize().equals(DATA)) {
-                throw new IllegalStateException("Port 5433 is not this project's cluster; refusing to manage it.");
+            if (r.getInt(1) != 5434 || !Paths.get(r.getString(2)).toAbsolutePath().normalize().equals(DATA)) {
+                throw new IllegalStateException("Port 5434 is not this project's cluster; refusing to manage it.");
             }
         }
     }

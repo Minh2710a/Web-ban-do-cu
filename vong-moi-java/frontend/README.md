@@ -22,7 +22,7 @@ $env:PORT = '8082'
 .\scripts\start-demo.bat
 ```
 
-Mở **http://localhost:8082**, đăng nhập `demo@vongmoi.vn` / `Demo@123`. Script chạy cả backend và frontend, kết nối PostgreSQL ở 5433. Máy mới cần chạy `.\scripts\setup-db.bat --bootstrap-local` trước; xem [hướng dẫn database](../database/README.md). DBeaver là công cụ xem/sửa dữ liệu, không cần mở cùng website. Mật khẩu PostgreSQL nằm trong file local và khác mật khẩu website.
+Mở **http://localhost:8082**, đăng nhập `demo@vongmoi.vn` / `Demo@123`. Script chạy cả backend và frontend, kết nối PostgreSQL ở 5434. Máy mới cần chạy `.\scripts\setup-db.bat --bootstrap-local` trước; xem [hướng dẫn database](../database/README.md). DBeaver là công cụ xem/sửa dữ liệu, không cần mở cùng website. Mật khẩu PostgreSQL nằm trong file local và khác mật khẩu website.
 
 Để chạy bản demo JSON khi chưa cấu hình PostgreSQL:
 

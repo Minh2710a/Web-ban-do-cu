@@ -16,7 +16,7 @@ $env:PORT = '8082'
 
 Chỉ cần setup lần đầu; máy đã có cluster và file cấu hình thì chạy `start-demo.bat`. Script demo build JAR, khởi động database rồi chạy website; giữ terminal mở. DBeaver không cần chạy cùng website.
 
-Setup tạo cluster riêng tại `database/runtime/postgresql-data`, chỉ lắng nghe `127.0.0.1:5433`, dùng xác thực SCRAM và sinh mật khẩu ngẫu nhiên ban đầu. Không chỉnh sửa PostgreSQL đang chạy ở 5432 hoặc MariaDB cũ. Setup tạo database `vong_moi`, `vong_moi_test`, các role riêng không có quyền superuser/CREATEDB/CREATEROLE, rồi áp dụng Liquibase.
+Setup tạo cluster riêng tại `database/runtime/postgresql-data`, chỉ lắng nghe `127.0.0.1:5434`, dùng xác thực SCRAM và sinh mật khẩu ngẫu nhiên ban đầu. Không chỉnh sửa PostgreSQL đang chạy ở 5432 hoặc MariaDB cũ. Setup tạo database `vong_moi`, `vong_moi_test`, các role riêng không có quyền superuser/CREATEDB/CREATEROLE, rồi áp dụng Liquibase.
 
 Cấu hình ứng dụng nằm tại `database/config/postgresql.local.properties`; cấu hình test tại `postgresql-test.local.properties`. Mật khẩu quản trị cluster local nằm trong `postgresql-local-admin.local.properties`; setup dùng `postgresql-admin.local.properties`. Các file này và runtime được Git bỏ qua. Giữ chúng để dùng lại; setup không tự đặt lại mật khẩu role đã tồn tại.
 
@@ -25,7 +25,7 @@ Demo chạy tại **http://localhost:8082**. Tài khoản ứng dụng demo: `de
 ## Kết nối DBeaver
 
 1. Chọn **Database → New Database Connection → PostgreSQL**.
-2. Điền host `127.0.0.1`, port `5433`, database `vong_moi`, username `vong_moi_app`.
+2. Điền host `127.0.0.1`, port `5434`, database `vong_moi`, username `vong_moi_app`.
 3. Lấy giá trị `password` từ `database/config/postgresql.local.properties` trên máy của bạn.
 4. Chọn **Test Connection**, rồi **Finish**. Cho phép tải JDBC driver chính thức nếu DBeaver yêu cầu.
 5. Mở **Databases → vong_moi → Schemas → public → Tables → users → Data**.
@@ -153,13 +153,13 @@ Dừng website bằng **Ctrl+C** trước, sau đó dừng cluster local nếu m
 .\scripts\stop-database.bat
 ```
 
-Script stop chỉ quản lý cluster dự án ở 5433. Không dừng database khi runner đang kiểm thử.
+Script stop chỉ quản lý cluster dự án ở 5434. Không dừng database khi runner đang kiểm thử.
 
 | Lỗi | Cách kiểm tra |
 |---|---|
 | Không tìm thấy `java`, `mvn`, `initdb` hoặc `pg_ctl` | Kiểm tra PATH của Java/Maven; đặt `POSTGRES_BIN` tới thư mục PostgreSQL `bin` đã cài |
 | Chưa khởi tạo instance hoặc thiếu file cấu hình | Máy mới: chạy `setup-db.bat --bootstrap-local`; nếu đã có role mà mất mật khẩu, khôi phục file local |
-| Connection refused ở 5433 | Chạy `start-demo.bat` để khởi động cluster; dùng đúng cổng 5433 cho setup local |
+| Connection refused ở 5434 | Chạy `start-demo.bat` để khởi động cluster; dùng đúng cổng 5434 cho setup local |
 | Password authentication failed | Kiểm tra role, `password=` và mật khẩu đã đặt trên PostgreSQL; cập nhật DBeaver và restart backend |
 | Kết nối nhầm database hoặc dùng mật khẩu cũ | Kiểm tra các biến `DB_URL`, `DB_USER`, `DB_PASSWORD` ghi đè file |
 | Cổng web đã được dùng | Demo dùng 8082; test cần 8081 trống. Dừng website test cũ trước khi chạy runner |

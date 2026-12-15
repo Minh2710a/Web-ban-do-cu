@@ -83,7 +83,7 @@ JAR chứa embedded Tomcat, JDBC driver và frontend. Cấu hình, dữ liệu v
 
 ## Demo trên Windows
 
-Chỉ dùng sau khi đã [khởi tạo instance PostgreSQL riêng](database/README.md) tại `database/runtime/postgresql-data/`, cổng 5433, và có các file cấu hình cục bộ. Script không tự cài PostgreSQL hoặc tạo instance trên máy mới. Từ thư mục dự án:
+Chỉ dùng sau khi đã [khởi tạo instance PostgreSQL riêng](database/README.md) tại `database/runtime/postgresql-data/`, cổng 5434, và có các file cấu hình cục bộ. Script không tự cài PostgreSQL hoặc tạo instance trên máy mới. Từ thư mục dự án:
 
 ```powershell
 $env:PORT = '8082'
@@ -92,7 +92,7 @@ $env:PORT = '8082'
 
 Nếu chạy lần đầu trên máy mới, chạy `.\scripts\setup-db.bat --bootstrap-local` trước. Máy đã có `database/config/postgresql.local.properties` và cluster local thì chỉ cần lệnh start ở trên. Setup mới sinh mật khẩu ngẫu nhiên; không dùng một mật khẩu cố định cho mọi bản clone. DBeaver chỉ dùng để quản lý dữ liệu, không cần mở để chạy website.
 
-Script đóng gói bằng Maven, khởi động PostgreSQL riêng tại **127.0.0.1:5433** nếu cần, đặt `STORE=postgresql`, `DEMO_MODE=true`, `DB_CONFIG=database/config/postgresql.local.properties`, rồi chạy Spring Boot. Mở **http://localhost:8082/#messages**; nếu đã đặt `PORT`, script dùng cổng đó thay cho 8082. PostgreSQL ở cổng 5432 không bị chỉnh sửa.
+Script đóng gói bằng Maven, khởi động PostgreSQL riêng tại **127.0.0.1:5434** nếu cần, đặt `STORE=postgresql`, `DEMO_MODE=true`, `DB_CONFIG=database/config/postgresql.local.properties`, rồi chạy Spring Boot. Mở **http://localhost:8082/#messages**; nếu đã đặt `PORT`, script dùng cổng đó thay cho 8082. PostgreSQL ở cổng 5432 không bị chỉnh sửa.
 
 Các tài khoản dưới đây được tạo khi khởi tạo dữ liệu demo mới, áp dụng cho cả PostgreSQL và JSON:
 
@@ -110,7 +110,7 @@ Dữ liệu demo mới có 12 tin đã duyệt, 1 tin chờ duyệt, 4 hội tho
 
 Xem [hướng dẫn database](database/README.md) để tạo PostgreSQL local, mở bảng `users` trong DBeaver và thêm migration. Changelog nằm trong `backend/src/main/resources/db/changelog/`; thêm changeset mới thay vì sửa changeset đã áp dụng. Dùng `scripts/migrate-db.bat` để chạy migration riêng.
 
-Kết nối DBeaver local: `127.0.0.1:5433`, database `vong_moi`, user `vong_moi_app`. Giá trị `password=` trong `database/config/postgresql.local.properties` là mật khẩu kết nối thật, không mã hóa. Khi đổi mật khẩu, cần đổi cả PostgreSQL role và file này, cập nhật comment nếu có, cập nhật DBeaver rồi restart backend. Mật khẩu DB độc lập với mật khẩu đăng nhập website.
+Kết nối DBeaver local: `127.0.0.1:5434`, database `vong_moi`, user `vong_moi_app`. Giá trị `password=` trong `database/config/postgresql.local.properties` là mật khẩu kết nối thật, không mã hóa. Khi đổi mật khẩu, cần đổi cả PostgreSQL role và file này, cập nhật comment nếu có, cập nhật DBeaver rồi restart backend. Mật khẩu DB độc lập với mật khẩu đăng nhập website.
 
 ## Cấu hình
 
@@ -195,4 +195,4 @@ Xem [database và công cụ quản lý](database/README.md), [frontend](fronten
 
 ## Dừng demo
 
-Nhấn **Ctrl+C** tại terminal chạy website. Nếu muốn dừng cả cluster local ở 5433, chạy `.\scripts\stop-database.bat` từ thư mục dự án. Lần sau `.\scripts\start-demo.bat` sẽ khởi động lại database và website.
+Nhấn **Ctrl+C** tại terminal chạy website. Nếu muốn dừng cả cluster local ở 5434, chạy `.\scripts\stop-database.bat` từ thư mục dự án. Lần sau `.\scripts\start-demo.bat` sẽ khởi động lại database và website.
