@@ -31,7 +31,9 @@ $env:PORT = '8082'
 .\scripts\start-demo.bat
 ```
 
-Mở **http://localhost:8082**. Đăng nhập bằng `demo@vongmoi.vn` / `Demo@123`, hoặc `admin@vongmoi.vn` / `Admin@123` để xem quản trị. Script build JAR, khởi động PostgreSQL riêng ở **127.0.0.1:5433** rồi chạy website. Liquibase tự áp dụng migration trước khi ứng dụng đọc dữ liệu. Giữ cửa sổ này mở; không cần chạy DBeaver hoặc server frontend để website hoạt động.
+Mở **http://localhost:8082**. Đăng nhập bằng `demo@vongmoi.vn` / `Demo@123`, hoặc `admin@vongmoi.vn` / `Admin@123` để xem quản trị. Script build JAR, khởi động PostgreSQL riêng ở **127.0.0.1:5434** rồi chạy website. Liquibase tự áp dụng migration trước khi ứng dụng đọc dữ liệu. Giữ cửa sổ này mở; không cần chạy DBeaver hoặc server frontend để website hoạt động.
+
+Cluster dự án không được đăng ký tự khởi động cùng Windows. Sau khi khởi động lại máy, chạy lại `start-demo.bat`; mở DBeaver không khởi động database. Nếu chỉ cần database để dùng DBeaver, xem [cách khởi động riêng PostgreSQL](vong-moi-java/database/README.md#khởi-động-riêng-database-sau-khi-khởi-động-lại-máy).
 
 Setup mặc định dùng `C:/Program Files/PostgreSQL/18/bin`; nếu cài ở nơi khác, đặt `$env:POSTGRES_BIN` tới thư mục `bin` trước khi chạy. Xem [hướng dẫn database](vong-moi-java/database/README.md) nếu dùng PostgreSQL server có sẵn hoặc gặp lỗi kết nối.
 
@@ -63,7 +65,7 @@ Mở **http://localhost:8080**. Chạy `node tests/run-tests.mjs` để kiểm t
 
 ## PostgreSQL, DBeaver và Liquibase
 
-Kết nối DBeaver tới `127.0.0.1:5433`, database `vong_moi`, user `vong_moi_app`; lấy mật khẩu từ `database/config/postgresql.local.properties` (không commit). Giá trị `password=` là mật khẩu thật dạng văn bản, không phải chuỗi mã hóa. Mật khẩu website demo ở trên là tài khoản khác. Liquibase quản lý schema, bao gồm bảng `users`; cách thêm migration và đổi mật khẩu DB nằm trong [hướng dẫn database](vong-moi-java/database/README.md).
+Kết nối DBeaver bằng driver **PostgreSQL** tới `127.0.0.1:5434`, database `vong_moi`, user `vong_moi_app`; lấy mật khẩu từ `database/config/postgresql.local.properties` (không commit). Giá trị `password=` là mật khẩu thật dạng văn bản, không phải chuỗi mã hóa. Mật khẩu website demo ở trên là tài khoản khác. Liquibase quản lý schema, bao gồm bảng `users`; cách thêm migration và đổi mật khẩu DB nằm trong [hướng dẫn database](vong-moi-java/database/README.md).
 
 ## Tài liệu
 

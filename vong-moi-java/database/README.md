@@ -16,15 +16,35 @@ $env:PORT = '8082'
 
 Chỉ cần setup lần đầu; máy đã có cluster và file cấu hình thì chạy `start-demo.bat`. Script demo build JAR, khởi động database rồi chạy website; giữ terminal mở. DBeaver không cần chạy cùng website.
 
-Setup tạo cluster riêng tại `database/runtime/postgresql-data`, chỉ lắng nghe `127.0.0.1:5434`, dùng xác thực SCRAM và sinh mật khẩu ngẫu nhiên ban đầu. Không chỉnh sửa PostgreSQL đang chạy ở 5432 hoặc MariaDB cũ. Setup tạo database `vong_moi`, `vong_moi_test`, các role riêng không có quyền superuser/CREATEDB/CREATEROLE, rồi áp dụng Liquibase.
+Setup tạo cluster riêng tại `database/runtime/postgresql-data`, chỉ lắng nghe `127.0.0.1:5434`, dùng xác thực SCRAM và sinh mật khẩu ngẫu nhiên ban đầu. Không chỉnh sửa các instance PostgreSQL khác ở 5432 hoặc 5433. Setup tạo database `vong_moi`, `vong_moi_test`, các role riêng không có quyền superuser/CREATEDB/CREATEROLE, rồi áp dụng Liquibase.
 
 Cấu hình ứng dụng nằm tại `database/config/postgresql.local.properties`; cấu hình test tại `postgresql-test.local.properties`. Mật khẩu quản trị cluster local nằm trong `postgresql-local-admin.local.properties`; setup dùng `postgresql-admin.local.properties`. Các file này và runtime được Git bỏ qua. Giữ chúng để dùng lại; setup không tự đặt lại mật khẩu role đã tồn tại.
 
 Demo chạy tại **http://localhost:8082**. Tài khoản ứng dụng demo: `demo@vongmoi.vn` / `Demo@123`, admin: `admin@vongmoi.vn` / `Admin@123`. Đây là tài khoản website, khác với tài khoản kết nối PostgreSQL.
 
+## Khởi động riêng database sau khi khởi động lại máy
+
+Cluster dự án chạy bằng `pg_ctl`, không được đăng ký làm Windows service và không tự chạy sau khi khởi động lại máy. Mở DBeaver không khởi động PostgreSQL. Nếu cần cả website, chạy `scripts/start-demo.bat`; nếu chỉ cần database, chạy từ `vong-moi-java`:
+
+```powershell
+mvn -f backend/pom.xml package
+java '-Dloader.main=vn.vongmoi.tools.DbLocal' -cp backend/target/vong-moi.jar org.springframework.boot.loader.PropertiesLauncher start
+```
+
+Khi đã có JAR mới nhất, có thể bỏ qua lệnh Maven. Kiểm tra đúng cluster và tài khoản ứng dụng:
+
+```powershell
+java '-Dloader.main=vn.vongmoi.tools.DbLocal' -cp backend/target/vong-moi.jar org.springframework.boot.loader.PropertiesLauncher status
+java '-Dloader.main=vn.vongmoi.tools.DbCheck' -cp backend/target/vong-moi.jar org.springframework.boot.loader.PropertiesLauncher
+```
+
+`status` xác minh cổng 5434 và thư mục dữ liệu của dự án. `DbCheck` kiểm tra đăng nhập, schema đã được setup/migrate và quyền tài khoản. Các lệnh này không đăng ký service tự khởi động và không đổi mật khẩu.
+
+Nếu còn cấu hình từ bản dùng cổng 5433, dừng ứng dụng và cluster dự án bằng phiên bản cũ trước khi đổi cổng. Cập nhật cổng trong các file `postgresql.local.properties`, `postgresql-test.local.properties`, `postgresql-local-admin.local.properties` và `postgresql-admin.local.properties` tại `database/config/` **khi chúng trỏ tới cluster dự án**; cập nhật DBeaver, build lại JAR rồi khởi động lại bằng `start-demo.bat`. Giữ nguyên cấu hình của các server riêng khác. `DB_URL` và `DB_ADMIN_URL`, nếu đã đặt, cũng cần trỏ tới đúng instance.
+
 ## Kết nối DBeaver
 
-1. Chọn **Database → New Database Connection → PostgreSQL**.
+1. Chọn **Database → New Database Connection → PostgreSQL** (không chọn **PostgreSQL (Old)** cho cluster hiện tại).
 2. Điền host `127.0.0.1`, port `5434`, database `vong_moi`, username `vong_moi_app`.
 3. Lấy giá trị `password` từ `database/config/postgresql.local.properties` trên máy của bạn.
 4. Chọn **Test Connection**, rồi **Finish**. Cho phép tải JDBC driver chính thức nếu DBeaver yêu cầu.
@@ -89,7 +109,8 @@ ALTER TABLE users ADD COLUMN phone VARCHAR(30);
 Thêm `<include file="changes/002-user-phone.sql" relativeToChangelogFile="true"/>` vào master, rồi chạy:
 
 ```powershell
-.\scripts\migrate-db.bat
+mvn -f backend/pom.xml package
+java '-Dfile.encoding=UTF-8' '-Dloader.main=vn.vongmoi.tools.DbMigrate' -cp backend/target/vong-moi.jar org.springframework.boot.loader.PropertiesLauncher
 ```
 
 Hoặc restart ứng dụng sau khi build. Không sửa changeset đã chạy, không chạy trực tiếp DDL trong DBeaver nếu muốn Liquibase theo dõi thay đổi. Refresh bảng trong DBeaver sau migration. Ví dụ phone chỉ minh họa, chưa được áp dụng; cần sửa API/model nếu muốn website sử dụng cột mới. Initial schema không có rollback tự động vì xóa bảng sẽ mất dữ liệu.
@@ -109,7 +130,7 @@ Hoặc restart ứng dụng sau khi build. Không sửa changeset đã chạy, k
 
 Schema gồm `users` và các bảng liên quan `app_state`, `listings`, `listing_images`, `conversations`, `messages`, `favorites`, `reviews`, `reports`. Có FK, check constraint, index và unique email không phân biệt chữ hoa/thường. Mỗi thao tác ghi khóa bảng điều phối `app_state` trong transaction; đọc dùng snapshot REPEATABLE READ. Ngày giờ dùng TIMESTAMPTZ.
 
-Chuyển backend không tự chuyển dữ liệu từ MariaDB đang chạy. Database/config MariaDB cũ được giữ nguyên; JSON hiện có có thể được nhập một lần khi PostgreSQL trống. Nếu JSON không phải bản dữ liệu mới nhất, cần xuất/chuyển dữ liệu MariaDB riêng trước khi dùng PostgreSQL thay thế. Dùng `IMPORT_JSON=false` để tạo dữ liệu demo mới.
+JSON hiện có có thể được nhập một lần khi PostgreSQL chưa có dữ liệu ứng dụng. Dùng `IMPORT_JSON=false` để bỏ qua dữ liệu JSON và khởi tạo dữ liệu demo mới khi `DEMO_MODE=true` và database trống. Đặt biến này không xóa hoặc thay thế dữ liệu PostgreSQL đã có.
 
 ## Chạy thử website và kiểm tra dữ liệu
 
@@ -159,8 +180,9 @@ Script stop chỉ quản lý cluster dự án ở 5434. Không dừng database k
 |---|---|
 | Không tìm thấy `java`, `mvn`, `initdb` hoặc `pg_ctl` | Kiểm tra PATH của Java/Maven; đặt `POSTGRES_BIN` tới thư mục PostgreSQL `bin` đã cài |
 | Chưa khởi tạo instance hoặc thiếu file cấu hình | Máy mới: chạy `setup-db.bat --bootstrap-local`; nếu đã có role mà mất mật khẩu, khôi phục file local |
-| Connection refused ở 5434 | Chạy `start-demo.bat` để khởi động cluster; dùng đúng cổng 5434 cho setup local |
-| Password authentication failed | Kiểm tra role, `password=` và mật khẩu đã đặt trên PostgreSQL; cập nhật DBeaver và restart backend |
+| Connection refused ở 5434 | Chưa kết nối được tới server; kiểm tra cluster đã chạy, nhất là sau khi khởi động lại máy. Chạy `start-demo.bat` hoặc lệnh `DbLocal start` ở trên; dùng đúng cổng 5434 |
+| Password authentication failed | Đã kết nối tới một server nhưng đăng nhập bị từ chối. Kiểm tra đúng host/cổng/instance trước, rồi đối chiếu role, `password=` và mật khẩu đã đặt trên PostgreSQL; cập nhật DBeaver và restart backend |
+| Port 5434 is already in use / not this project's cluster | Dùng `DbLocal status` để kiểm tra; công cụ từ chối quản lý instance khác. Không đổi mật khẩu trên server khác để sửa kết nối vào cluster dự án |
 | Kết nối nhầm database hoặc dùng mật khẩu cũ | Kiểm tra các biến `DB_URL`, `DB_USER`, `DB_PASSWORD` ghi đè file |
 | Cổng web đã được dùng | Demo dùng 8082; test cần 8081 trống. Dừng website test cũ trước khi chạy runner |
 

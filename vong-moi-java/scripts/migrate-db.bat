@@ -1,6 +1,0 @@
-@echo off
-chcp 65001 >nul
-cd /d "%~dp0.."
-call mvn -f backend/pom.xml -q package
-if errorlevel 1 exit /b 1
-java -Dfile.encoding=UTF-8 -Dloader.main=vn.vongmoi.tools.DbMigrate -cp backend/target/vong-moi.jar org.springframework.boot.loader.PropertiesLauncher

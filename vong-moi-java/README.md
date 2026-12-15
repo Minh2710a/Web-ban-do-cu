@@ -56,8 +56,6 @@ Các lệnh tương đương từ thư mục dự án:
 
 ```powershell
 mvn -f backend/pom.xml spring-boot:run
-# Windows:
-.\scripts\run.bat
 # Linux/macOS:
 sh scripts/run.sh
 ```
@@ -92,7 +90,9 @@ $env:PORT = '8082'
 
 Nếu chạy lần đầu trên máy mới, chạy `.\scripts\setup-db.bat --bootstrap-local` trước. Máy đã có `database/config/postgresql.local.properties` và cluster local thì chỉ cần lệnh start ở trên. Setup mới sinh mật khẩu ngẫu nhiên; không dùng một mật khẩu cố định cho mọi bản clone. DBeaver chỉ dùng để quản lý dữ liệu, không cần mở để chạy website.
 
-Script đóng gói bằng Maven, khởi động PostgreSQL riêng tại **127.0.0.1:5434** nếu cần, đặt `STORE=postgresql`, `DEMO_MODE=true`, `DB_CONFIG=database/config/postgresql.local.properties`, rồi chạy Spring Boot. Mở **http://localhost:8082/#messages**; nếu đã đặt `PORT`, script dùng cổng đó thay cho 8082. PostgreSQL ở cổng 5432 không bị chỉnh sửa.
+Script đóng gói bằng Maven, khởi động PostgreSQL riêng tại **127.0.0.1:5434** nếu cần, đặt `STORE=postgresql`, `DEMO_MODE=true`, `DB_CONFIG=database/config/postgresql.local.properties`, rồi chạy Spring Boot. Mở **http://localhost:8082/#messages**; nếu đã đặt `PORT`, script dùng cổng đó thay cho 8082. Các instance PostgreSQL khác ở cổng 5432 hoặc 5433 không bị chỉnh sửa.
+
+Cluster dự án không tự khởi động cùng Windows. Sau khi khởi động lại máy, chạy lại `start-demo.bat` trước khi kết nối DBeaver. Mở DBeaver hoặc chạy Maven trực tiếp không tự khởi động database. Để chỉ chạy database, xem [lệnh khởi động và kiểm tra trạng thái](database/README.md#khởi-động-riêng-database-sau-khi-khởi-động-lại-máy).
 
 Các tài khoản dưới đây được tạo khi khởi tạo dữ liệu demo mới, áp dụng cho cả PostgreSQL và JSON:
 
@@ -108,7 +108,7 @@ Dữ liệu demo mới có 12 tin đã duyệt, 1 tin chờ duyệt, 4 hội tho
 
 ## DBeaver và Liquibase
 
-Xem [hướng dẫn database](database/README.md) để tạo PostgreSQL local, mở bảng `users` trong DBeaver và thêm migration. Changelog nằm trong `backend/src/main/resources/db/changelog/`; thêm changeset mới thay vì sửa changeset đã áp dụng. Dùng `scripts/migrate-db.bat` để chạy migration riêng.
+Xem [hướng dẫn database](database/README.md) để tạo PostgreSQL local, mở bảng `users` trong DBeaver và thêm migration. Changelog nằm trong `backend/src/main/resources/db/changelog/`; thêm changeset mới thay vì sửa changeset đã áp dụng. Migration tự chạy khi ứng dụng khởi động; để chạy riêng, dùng [công cụ `DbMigrate`](database/README.md#liquibase-sửa-schema-có-lịch-sử).
 
 Kết nối DBeaver local: `127.0.0.1:5434`, database `vong_moi`, user `vong_moi_app`. Giá trị `password=` trong `database/config/postgresql.local.properties` là mật khẩu kết nối thật, không mã hóa. Khi đổi mật khẩu, cần đổi cả PostgreSQL role và file này, cập nhật comment nếu có, cập nhật DBeaver rồi restart backend. Mật khẩu DB độc lập với mật khẩu đăng nhập website.
 
